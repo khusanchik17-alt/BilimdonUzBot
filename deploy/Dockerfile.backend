@@ -1,0 +1,28 @@
+# BILIMDON backend + Mini App + Admin panel (statik fayllar bilan)
+FROM node:22-alpine AS build
+WORKDIR /app
+
+COPY package.json ./
+COPY backend/package.json backend/
+COPY frontend/package.json frontend/
+COPY admin-panel/package.json admin-panel/
+RUN npm install --prefix backend --omit=dev=false \
+ && npm install --prefix frontend \
+ && npm install --prefix admin-panel
+
+COPY backend backend
+COPY frontend frontend
+COPY admin-panel admin-panel
+COPY database database
+
+RUN cd backend && npx prisma generate
+RUN npm run build --prefix frontend && npm run build --prefix admin-panel
+
+FROM node:22-alpine
+WORKDIR /app
+ENV NODE_ENV=production
+COPY --from=build /app /app
+
+# Migratsiya va seed ishga tushirishda: docker compose run backend npm run db:setup
+EXPOSE 3000
+CMD ["node", "backend/src/index.js"]

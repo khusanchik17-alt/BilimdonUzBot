@@ -1,0 +1,59 @@
+version: "3.9"
+
+services:
+  db:
+    image: postgres:16-alpine
+    container_name: bilimdon_db
+    environment:
+      POSTGRES_USER: bilimdon
+      POSTGRES_PASSWORD: bilimdon
+      POSTGRES_DB: bilimdon
+    ports:
+      - "5432:5432"
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U bilimdon -d bilimdon"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+
+  backend:
+    build:
+      context: .
+      dockerfile: deploy/Dockerfile.backend
+    container_name: bilimdon_backend
+    depends_on:
+      db:
+        condition: service_healthy
+    environment:
+      DATABASE_URL: postgresql://bilimdon:bilimdon@db:5432/bilimdon
+      PORT: "3000"
+      NODE_ENV: production
+      JWT_SECRET: ${JWT_SECRET:?JWT_SECRET .env faylida belgilangan bo'lishi kerak}
+      ADMIN_PASSWORD: ${ADMIN_PASSWORD:?ADMIN_PASSWORD .env faylida belgilangan bo'lishi kerak}
+      TELEGRAM_BOT_TOKEN: ${TELEGRAM_BOT_TOKEN:-}
+      SERVICE_API_KEY: ${SERVICE_API_KEY:-change-me-service-key}
+      WEB_APP_URL: ${WEB_APP_URL:-http://localhost:3000}
+      CORS_ORIGIN: ${CORS_ORIGIN:-*}
+      ALLOW_DEMO_LOGIN: ${ALLOW_DEMO_LOGIN:-false}
+    ports:
+      - "3000:3000"
+
+  bot:
+    build:
+      context: .
+      dockerfile: deploy/Dockerfile.bot
+    container_name: bilimdon_bot
+    depends_on:
+      - backend
+    environment:
+      BOT_TOKEN: ${TELEGRAM_BOT_TOKEN:?TELEGRAM_BOT_TOKEN .env faylida bo'lishi kerak}
+      API_BASE_URL: http://backend:3000
+      SERVICE_API_KEY: ${SERVICE_API_KEY:-change-me-service-key}
+      WEB_APP_URL: ${WEB_APP_URL:-http://localhost:3000}
+      ADMIN_CHAT_ID: ${ADMIN_CHAT_ID:-}
+    restart: unless-stopped
+
+volumes:
+  pgdata:

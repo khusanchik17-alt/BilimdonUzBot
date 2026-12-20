@@ -1,0 +1,25 @@
+{
+  "name": "bilimdon-platform",
+  "version": "1.0.0",
+  "private": true,
+  "description": "BILIMDON — Telegram ta'lim platformasi (Mini App + Backend + Admin + Bot)",
+  "scripts": {
+    "install:all": "npm install --prefix backend && npm install --prefix frontend && npm install --prefix admin-panel && npm install --prefix telegram-bot",
+    "db:migrate": "npm run db:migrate --prefix backend",
+    "db:seed": "npm run db:seed --prefix backend",
+    "db:setup": "npm run db:migrate && npm run db:seed",
+    "dev:db": "node backend/scripts/dev-db.mjs",
+    "dev:backend": "npm run dev --prefix backend",
+    "dev:frontend": "npm run dev --prefix frontend",
+    "dev:admin": "npm run dev --prefix admin-panel",
+    "dev:bot": "npm run dev --prefix telegram-bot",
+    "build": "npm run build --prefix frontend && npm run build --prefix admin-panel",
+    "start": "npm run start --prefix backend",
+    "test": "npm test --prefix backend && npm test --prefix telegram-bot",
+    "test:e2e": "node backend/tests/e2e.mjs",
+    "generate:questions": "node database/seeds/generate.mjs"
+  },
+  "engines": {
+    "node": ">=20"
+  }
+}

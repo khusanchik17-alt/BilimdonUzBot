@@ -1,0 +1,158 @@
+// BILIMDON — Prisma schema (PostgreSQL)
+// Eslatma: engineType = "client" — Rust query engine'siz, WASM query compiler.
+// Bu rejimda `prisma generate` hech qanday tashqi binary yuklab olmaydi.
+generator client {
+  provider   = "prisma-client-js"
+  engineType = "client"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+model User {
+  id         Int       @id @default(autoincrement())
+  telegramId String?   @unique
+  firstName  String
+  lastName   String
+  phone      String    @default("")
+  schoolNo   Int       @default(0)
+  grade      Int       @default(0)
+  username   String?
+  photoUrl   String?
+  registered Boolean   @default(false)
+  isBlocked  Boolean   @default(false)
+  createdAt  DateTime  @default(now())
+  updatedAt  DateTime  @updatedAt
+
+  attempts Attempt[]
+  appeals  Appeal[]
+}
+
+model Subject {
+  id        Int        @id @default(autoincrement())
+  name      String
+  slug      String     @unique
+  grades    Int[]      @default([])
+  createdAt DateTime   @default(now())
+  units     TestUnit[]
+}
+
+model Work {
+  id          Int        @id @default(autoincrement())
+  title       String
+  slug        String     @unique
+  author      String     @default("")
+  description String     @default("")
+  createdAt   DateTime   @default(now())
+  units       TestUnit[]
+}
+
+model TestUnit {
+  id        Int       @id @default(autoincrement())
+  kind      String // SUBJECT | WORK
+  subjectId Int?
+  grade     Int?
+  workId    Int?
+  title     String
+  createdAt DateTime  @default(now())
+
+  subject   Subject?   @relation(fields: [subjectId], references: [id], onDelete: Cascade)
+  work      Work?      @relation(fields: [workId], references: [id], onDelete: Cascade)
+  questions Question[]
+  attempts  Attempt[]
+
+  @@unique([subjectId, grade])
+  @@unique([workId])
+  @@index([kind])
+}
+
+model Question {
+  id          Int      @id @default(autoincrement())
+  unitId      Int
+  stage       Int // 1..10 (25 tadan)
+  position    Int // 1..250 — unit ichidagi tartib raqami
+  text        String
+  optA        String
+  optB        String
+  optC        String
+  optD        String
+  correct     String // "A" | "B" | "C" | "D"
+  explanation String   @default("")
+  createdAt   DateTime @default(now())
+
+  unit     TestUnit        @relation(fields: [unitId], references: [id], onDelete: Cascade)
+  answers  AttemptAnswer[]
+
+  @@unique([unitId, position])
+  @@index([unitId, stage])
+}
+
+model Attempt {
+  id           String    @id
+  userId       Int
+  unitId       Int
+  stage        Int
+  status       String    @default("ACTIVE") // ACTIVE | FINISHED | EXPIRED
+  startedAt    DateTime  @default(now())
+  expiresAt    DateTime
+  finishedAt   DateTime?
+  timeUp       Boolean   @default(false)
+  correct      Int       @default(0)
+  wrong        Int       @default(0)
+  skipped      Int       @default(0)
+  score        Int       @default(0)
+  timeSpentSec Int       @default(0)
+
+  user    User            @relation(fields: [userId], references: [id], onDelete: Cascade)
+  unit    TestUnit        @relation(fields: [unitId], references: [id], onDelete: Cascade)
+  answers AttemptAnswer[]
+
+  @@index([userId, unitId, status])
+  @@index([unitId, status])
+}
+
+model AttemptAnswer {
+  attemptId  String
+  questionId Int
+  choice     String // "A".."D"
+  answeredAt DateTime @default(now())
+
+  attempt   Attempt  @relation(fields: [attemptId], references: [id], onDelete: Cascade)
+  question Question @relation(fields: [questionId], references: [id], onDelete: Cascade)
+
+  @@id([attemptId, questionId])
+  @@index([attemptId])
+}
+
+model Appeal {
+  id        Int      @id @default(autoincrement())
+  userId    Int?
+  name      String   @default("")
+  contact   String   @default("")
+  message   String
+  source    String   @default("app") // app | bot
+  status    String   @default("new") // new | read | replied
+  reply     String   @default("")
+  createdAt DateTime @default(now())
+
+  user User? @relation(fields: [userId], references: [id], onDelete: SetNull)
+}
+
+model Announcement {
+  id          Int       @id @default(autoincrement())
+  title       String
+  body        String
+  scheduledAt DateTime?
+  sentAt      DateTime?
+  status      String    @default("draft") // draft | scheduled | sending | sent | failed
+  total       Int       @default(0)
+  delivered   Int       @default(0)
+  createdAt   DateTime  @default(now())
+}
+
+model Setting {
+  key   String @id
+  value String
+}
