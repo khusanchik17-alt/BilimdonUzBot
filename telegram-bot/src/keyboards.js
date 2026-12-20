@@ -17,7 +17,7 @@ export const ABOUT_TEXT =
   '⏱ Har bosqichda 25 daqiqa\n' +
   '🏆 Maktab, sinf va o\u2019quvchilar reytingi\n' +
   '⭐ Har to\u2019g\u2019ri javob = 4 ball\n\n' +
-  'Test ishlash uchun: 🌐 Saytda ishlash tugmasini bosing.';
+  'Test ishlash uchun: 📝 Test ishlash tugmasini bosing.';
 
 export const APPEAL_PROMPT =
   '✍️ *Murojaat*\n\n' +
@@ -40,8 +40,13 @@ export function mainKeyboard() {
     keyboard: rows.map((row) =>
       row.map((btn) => {
         // Mini App tugmalari faqat https da ochiladi
-        if (webAppEnabled && btn.text === '🌐 Saytda ishlash') {
+        if (!webAppEnabled) return btn;
+        if (btn.text === '🌐 Saytda ishlash') {
           return { text: btn.text, web_app: { url: config.webAppUrl } };
+        }
+        // Asosiy tugma: 📝 Test ishlash — Mini App'ni to'g'ridan-to'g'ri Test bo'limida ochadi
+        if (btn.text === '📝 Test ishlash') {
+          return { text: btn.text, web_app: { url: `${config.webAppUrl}?s=test` } };
         }
         return btn;
       }),
