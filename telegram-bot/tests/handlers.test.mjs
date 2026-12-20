@@ -25,6 +25,14 @@ test('web_app tugmasi https WEB_APP_URL bilan yaratiladi', () => {
   assert.match(webBtn.web_app.url, /^https:/);
 });
 
+test('📝 Test ishlash tugmasi web_app bilan ?s=test ochadi', () => {
+  const kb = mainKeyboard();
+  const btn = kb.keyboard.flat().find((b) => b.text === '📝 Test ishlash');
+  assert.ok(btn.web_app, "web_app bo'lishi kerak");
+  assert.match(btn.web_app.url, /^https:/);
+  assert.ok(btn.web_app.url.includes('?s=test'));
+});
+
 test('deep link markup to\'g\'ri parametr bilan keladi', () => {
   const m = deepLinkMarkup('test', '📝 Test ishlash');
   const btn = m.inline_keyboard[0][0];
